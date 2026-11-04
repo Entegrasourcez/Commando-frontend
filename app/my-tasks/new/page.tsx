@@ -17,6 +17,7 @@ import {
   TextArea,
   TextInput,
 } from "@/components/ui";
+import { FIELD_LIMIT } from "@/lib/field-limits";
 
 export default function NewSupportTaskPage() {
   return (
@@ -152,18 +153,21 @@ function NewSupportTaskForm() {
         <TextInput
           label="Title"
           required
+          maxLength={FIELD_LIMIT.supportTitle}
           value={form.title}
           onChange={(e) => setForm({ ...form, title: e.target.value })}
         />
         <TextArea
           label="What needs to be done / purpose"
           rows={3}
+          maxLength={FIELD_LIMIT.supportInstruction}
           value={form.purpose}
           onChange={(e) => setForm({ ...form, purpose: e.target.value })}
         />
         <TextArea
           label="Additional details"
           rows={3}
+          maxLength={FIELD_LIMIT.supportDetails}
           value={form.description}
           onChange={(e) => setForm({ ...form, description: e.target.value })}
         />

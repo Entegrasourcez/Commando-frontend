@@ -16,6 +16,7 @@ import {
   TextArea,
   TextInput,
 } from "@/components/ui";
+import { FIELD_LIMIT } from "@/lib/field-limits";
 
 export default function NewActionItemPage() {
   const { token, user, hasPermission } = useAuth();
@@ -93,12 +94,14 @@ export default function NewActionItemPage() {
         <TextInput
           label="Title"
           required
+          maxLength={FIELD_LIMIT.title}
           value={form.title}
           onChange={(e) => setForm({ ...form, title: e.target.value })}
         />
         <TextArea
           label="Description"
           rows={4}
+          maxLength={FIELD_LIMIT.longText}
           value={form.description}
           onChange={(e) =>
             setForm({ ...form, description: e.target.value })

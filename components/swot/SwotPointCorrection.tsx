@@ -2,7 +2,12 @@
 
 import { useState } from "react";
 import { PencilLine, ShieldCheck } from "lucide-react";
-import { Button, DateTimeCell } from "@/components/ui";
+import { Button, CharCount, DateTimeCell } from "@/components/ui";
+import {
+  constrainWriting,
+  FIELD_LIMIT,
+  wordsForCharLimit,
+} from "@/lib/field-limits";
 import type { SwotItem, SwotQuadrantName } from "@/lib/api";
 import { personName } from "@/lib/labels";
 
@@ -134,13 +139,25 @@ export function SwotPointCorrectionForm({
           <textarea
             className="swot-correct-input"
             rows={2}
-            maxLength={2000}
+            maxLength={FIELD_LIMIT.swotPoint}
             value={text}
             autoFocus
             placeholder={
               draft.kind === "add" ? `Describe the ${draft.quadrant}` : undefined
             }
-            onChange={(e) => setText(e.target.value)}
+            onChange={(e) =>
+              setText(
+                constrainWriting(e.target.value, {
+                  maxWords: wordsForCharLimit(FIELD_LIMIT.swotPoint),
+                  maxChars: FIELD_LIMIT.swotPoint,
+                }),
+              )
+            }
+          />
+          <CharCount
+            value={text}
+            max={wordsForCharLimit(FIELD_LIMIT.swotPoint)}
+            unit="words"
           />
         </label>
       )}
@@ -148,7 +165,7 @@ export function SwotPointCorrectionForm({
         <span className="swot-correct-label">Reason (optional)</span>
         <input
           className="swot-correct-input"
-          maxLength={1000}
+          maxLength={FIELD_LIMIT.correctionReason}
           value={reason}
           placeholder="Why is this correction needed?"
           onChange={(e) => setReason(e.target.value)}

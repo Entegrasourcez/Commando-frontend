@@ -16,6 +16,7 @@ import {
   TextArea,
   TextInput,
 } from "@/components/ui";
+import { FIELD_LIMIT } from "@/lib/field-limits";
 
 const STEPS = [
   "Identify",
@@ -309,6 +310,7 @@ function NewReferralForm() {
               hint="Why is this Sales Executive underperforming?"
               required
               rows={3}
+              maxLength={FIELD_LIMIT.narrative}
               value={form.whySalesIsDown}
               onChange={(e) => setField("whySalesIsDown", e.target.value)}
               error={fieldErrors.whySalesIsDown}
@@ -318,6 +320,7 @@ function NewReferralForm() {
               hint="What is missing in skill, process, or behaviour?"
               required
               rows={3}
+              maxLength={FIELD_LIMIT.narrative}
               value={form.whatIsTheGap}
               onChange={(e) => setField("whatIsTheGap", e.target.value)}
               error={fieldErrors.whatIsTheGap}
@@ -327,6 +330,7 @@ function NewReferralForm() {
               hint="Evidence the Commando should start from."
               required
               rows={5}
+              maxLength={FIELD_LIMIT.narrative}
               value={form.detailedSummaryOfGap}
               onChange={(e) => setField("detailedSummaryOfGap", e.target.value)}
               error={fieldErrors.detailedSummaryOfGap}
@@ -341,6 +345,7 @@ function NewReferralForm() {
               hint="What has the Team Lead already tried?"
               required
               rows={4}
+              maxLength={FIELD_LIMIT.narrative}
               value={form.supportAlreadyProvided}
               onChange={(e) => setField("supportAlreadyProvided", e.target.value)}
               error={fieldErrors.supportAlreadyProvided}
@@ -350,6 +355,7 @@ function NewReferralForm() {
               hint="Be specific about the coaching the Commando should provide."
               required
               rows={4}
+              maxLength={FIELD_LIMIT.narrative}
               value={form.supportRequiredFromCommando}
               onChange={(e) => setField("supportRequiredFromCommando", e.target.value)}
               error={fieldErrors.supportRequiredFromCommando}
@@ -364,6 +370,7 @@ function NewReferralForm() {
               hint="The one area the Commando should concentrate on first."
               required
               rows={3}
+              maxLength={FIELD_LIMIT.narrative}
               value={form.recommendationFocus}
               onChange={(e) => setField("recommendationFocus", e.target.value)}
               error={fieldErrors.recommendationFocus}
@@ -371,6 +378,7 @@ function NewReferralForm() {
             <TextInput
               label="Priority 1"
               required
+              maxLength={FIELD_LIMIT.priority}
               value={form.priority1}
               onChange={(e) => setField("priority1", e.target.value)}
               error={fieldErrors.priority1}
@@ -378,6 +386,7 @@ function NewReferralForm() {
             <TextInput
               label="Priority 2"
               required
+              maxLength={FIELD_LIMIT.priority}
               value={form.priority2}
               onChange={(e) => setField("priority2", e.target.value)}
               error={fieldErrors.priority2}
@@ -385,6 +394,7 @@ function NewReferralForm() {
             <TextInput
               label="Priority 3"
               required
+              maxLength={FIELD_LIMIT.priority}
               value={form.priority3}
               onChange={(e) => setField("priority3", e.target.value)}
               error={fieldErrors.priority3}
@@ -397,10 +407,10 @@ function NewReferralForm() {
             <p className="text-sm text-[var(--color-ink-muted)]">
               SWOT is required before submission. This becomes a permanent Team Lead SWOT record.
             </p>
-            <TextArea label="Strengths" required rows={3} value={form.strength} onChange={(e) => setField("strength", e.target.value)} error={fieldErrors.strength} />
-            <TextArea label="Weaknesses" required rows={3} value={form.weakness} onChange={(e) => setField("weakness", e.target.value)} error={fieldErrors.weakness} />
-            <TextArea label="Opportunities" required rows={3} value={form.opportunity} onChange={(e) => setField("opportunity", e.target.value)} error={fieldErrors.opportunity} />
-            <TextArea label="Threats" required rows={3} value={form.threat} onChange={(e) => setField("threat", e.target.value)} error={fieldErrors.threat} />
+            <TextArea label="Strengths" required rows={3} maxLength={FIELD_LIMIT.swot} value={form.strength} onChange={(e) => setField("strength", e.target.value)} error={fieldErrors.strength} />
+            <TextArea label="Weaknesses" required rows={3} maxLength={FIELD_LIMIT.swot} value={form.weakness} onChange={(e) => setField("weakness", e.target.value)} error={fieldErrors.weakness} />
+            <TextArea label="Opportunities" required rows={3} maxLength={FIELD_LIMIT.swot} value={form.opportunity} onChange={(e) => setField("opportunity", e.target.value)} error={fieldErrors.opportunity} />
+            <TextArea label="Threats" required rows={3} maxLength={FIELD_LIMIT.swot} value={form.threat} onChange={(e) => setField("threat", e.target.value)} error={fieldErrors.threat} />
           </div>
         )}
 

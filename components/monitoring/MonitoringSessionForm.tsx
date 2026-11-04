@@ -22,6 +22,7 @@ import {
   Skeleton,
   TextArea,
 } from "@/components/ui";
+import { FIELD_LIMIT } from "@/lib/field-limits";
 import { Settings2 } from "lucide-react";
 import {
   allocationStatus,
@@ -476,6 +477,7 @@ export function MonitoringSessionForm({
             <TextArea
               label="Observation"
               rows={3}
+              maxLength={FIELD_LIMIT.observation}
               value={observation}
               onChange={(e) => setObservation(e.target.value)}
               placeholder="What did you notice?"

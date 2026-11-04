@@ -29,6 +29,7 @@ import {
   TextArea,
   TextInput,
 } from "@/components/ui";
+import { FIELD_LIMIT } from "@/lib/field-limits";
 
 type PendingToggle =
   | { kind: "category"; item: MonitoringCategory }
@@ -790,6 +791,7 @@ export default function MonitoringChecklistsPage() {
               label="Description"
               hint="Optional purpose for this monitoring checklist"
               rows={3}
+              maxLength={FIELD_LIMIT.checklistDescription}
               value={categoryDraft.description}
               onChange={(e) =>
                 setCategoryDraft({

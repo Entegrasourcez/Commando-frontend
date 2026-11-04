@@ -26,12 +26,28 @@ export class ApiError extends Error {
     public status: number,
     public code: string,
     message: string,
+    public details?: unknown,
   ) {
     super(message);
   }
 }
 
 export const GENERIC_ERROR_MESSAGE = "Something went wrong. Please try again.";
+
+function firstValidationDetail(details: unknown): string | null {
+  if (!details || typeof details !== "object") return null;
+  const fieldErrors = (details as { fieldErrors?: Record<string, string[]> })
+    .fieldErrors;
+  if (fieldErrors && typeof fieldErrors === "object") {
+    for (const messages of Object.values(fieldErrors)) {
+      const msg = messages?.find((m) => typeof m === "string" && m.trim());
+      if (msg) return msg;
+    }
+  }
+  const formErrors = (details as { formErrors?: string[] }).formErrors;
+  const formMsg = formErrors?.find((m) => typeof m === "string" && m.trim());
+  return formMsg ?? null;
+}
 
 /**
  * User-facing text for a failed request. Only 4xx API messages are written for
@@ -42,9 +58,19 @@ export function errorMessage(
   fallback: string = GENERIC_ERROR_MESSAGE,
 ): string {
   if (!(err instanceof ApiError) || err.status >= 500) return fallback;
+  if (err.status === 413 || err.code === "PAYLOAD_TOO_LARGE") {
+    return (
+      err.message ||
+      "This form is too large to send. Shorten long answers or remove some evidence files."
+    );
+  }
   switch (err.code) {
-    case "VALIDATION_ERROR":
-      return "Check the required fields and try again.";
+    case "VALIDATION_ERROR": {
+      const detail = firstValidationDetail(err.details);
+      return detail
+        ? detail
+        : "Check the required fields and try again. Long answers may exceed the character limit.";
+    }
     case "TIMEOUT":
       return "The request timed out. Please try again.";
     case "UNAUTHORIZED":
@@ -74,11 +100,23 @@ async function readJson(res: Response): Promise<Record<string, unknown>> {
 }
 
 function errorFromBody(res: Response, body: Record<string, unknown>) {
-  const err = body.error as { code?: string; message?: string } | undefined;
+  const err = body.error as
+    | { code?: string; message?: string; details?: unknown }
+    | undefined;
+  if (res.status === 413) {
+    return new ApiError(
+      413,
+      err?.code ?? "PAYLOAD_TOO_LARGE",
+      err?.message ??
+        "This form is too large to send. Shorten long answers or remove some evidence files.",
+      err?.details,
+    );
+  }
   return new ApiError(
     res.status,
     err?.code ?? "ERROR",
     err?.message ?? "Request failed",
+    err?.details,
   );
 }
 

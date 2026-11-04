@@ -18,6 +18,7 @@ import {
   Drawer,
   TextArea,
 } from "@/components/ui";
+import { FIELD_LIMIT } from "@/lib/field-limits";
 
 type FilterPreset =
   | "all"
@@ -535,6 +536,7 @@ export function SeFeedbackPanel({
             label="Feedback"
             required
             rows={5}
+            maxLength={FIELD_LIMIT.feedback}
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
             placeholder="Write your feedback…"

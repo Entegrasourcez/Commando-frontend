@@ -11,6 +11,7 @@ import {
 } from "@/components/SeContextualCreatePage";
 import { DueDateTimePicker } from "@/components/DueDateTimePicker";
 import { Button, TextArea, TextInput } from "@/components/ui";
+import { FIELD_LIMIT } from "@/lib/field-limits";
 
 export default function ContextualActionNewPage() {
   return (
@@ -83,12 +84,14 @@ function ActionForm({
       <TextInput
         label="Title"
         required
+        maxLength={FIELD_LIMIT.title}
         value={form.title}
         onChange={(e) => setForm({ ...form, title: e.target.value })}
       />
       <TextArea
         label="Description"
         rows={3}
+        maxLength={FIELD_LIMIT.longText}
         value={form.description}
         onChange={(e) => setForm({ ...form, description: e.target.value })}
       />

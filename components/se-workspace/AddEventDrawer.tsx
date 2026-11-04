@@ -12,7 +12,12 @@ import {
 } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 import { toast } from "@/lib/toast";
-import { Button, Drawer, inputClass, labelClass } from "@/components/ui";
+import { Button, CharCount, Drawer, inputClass, labelClass } from "@/components/ui";
+import {
+  constrainWriting,
+  FIELD_LIMIT,
+  wordsForCharLimit,
+} from "@/lib/field-limits";
 
 const EVENT_TYPES: { value: WorkspaceEventType; label: string }[] = [
   { value: "MONITORING", label: "Monitoring" },
@@ -240,9 +245,22 @@ export function AddEventDrawer({
           <textarea
             id="event-notes"
             className={`${inputClass} min-h-[5.5rem] resize-y`}
+            maxLength={FIELD_LIMIT.note}
             value={notes}
-            onChange={(e) => setNotes(e.target.value)}
+            onChange={(e) =>
+              setNotes(
+                constrainWriting(e.target.value, {
+                  maxWords: wordsForCharLimit(FIELD_LIMIT.note),
+                  maxChars: FIELD_LIMIT.note,
+                }),
+              )
+            }
             placeholder="Context (optional)"
+          />
+          <CharCount
+            value={notes}
+            max={wordsForCharLimit(FIELD_LIMIT.note)}
+            unit="words"
           />
         </div>
 
@@ -253,10 +271,12 @@ export function AddEventDrawer({
           <input
             id="event-next"
             className={inputClass}
+            maxLength={FIELD_LIMIT.title}
             value={nextAction}
             onChange={(e) => setNextAction(e.target.value)}
             placeholder="What should happen next? (optional)"
           />
+          <CharCount value={nextAction} max={FIELD_LIMIT.title} />
         </div>
 
         <p className="text-[12px] text-[var(--color-ink-subtle)]">

@@ -13,6 +13,12 @@ import {
   type TextareaHTMLAttributes,
 } from "react";
 import { Icons } from "@/components/icons";
+import {
+  constrainWriting,
+  countWords,
+  DEFAULT_MAX_WORDS,
+  wordsForCharLimit,
+} from "@/lib/field-limits";
 
 const inputClass =
   "field-input mt-1.5 w-full rounded-[var(--radius-sm)] border border-[var(--color-line)] bg-[var(--color-surface)] px-3 text-[var(--text-body)] leading-snug text-[var(--color-ink)] placeholder:text-[var(--color-ink-subtle)] transition-[border-color,box-shadow] duration-150 focus:border-[var(--color-brand)] focus:outline-none focus:ring-2 focus:ring-[var(--color-brand-soft)] disabled:cursor-not-allowed disabled:bg-[var(--color-surface-2)] disabled:text-[var(--color-ink-subtle)]";
@@ -216,6 +222,7 @@ export function Field({
   error,
   required,
   reserveMessageSpace,
+  meta,
   children,
 }: {
   label: string;
@@ -224,8 +231,17 @@ export function Field({
   required?: boolean;
   /** Keep a message line reserved so errors appearing don't shift layout. */
   reserveMessageSpace?: boolean;
+  /** Right-aligned field footer (e.g. character remaining). */
+  meta?: ReactNode;
   children: ReactNode;
 }) {
+  const message = (
+    <FieldMessage
+      hint={hint}
+      error={error}
+      reserveSpace={reserveMessageSpace}
+    />
+  );
   return (
     <label className={labelClass}>
       {label}
@@ -236,12 +252,69 @@ export function Field({
         </span>
       ) : null}
       {children}
-      <FieldMessage
-        hint={hint}
-        error={error}
-        reserveSpace={reserveMessageSpace}
-      />
+      {meta ? (
+        <span className="field-foot">
+          {message}
+          {meta}
+        </span>
+      ) : (
+        message
+      )}
     </label>
+  );
+}
+
+const COUNT_SKIP_TYPES = new Set([
+  "date",
+  "time",
+  "datetime-local",
+  "month",
+  "week",
+  "number",
+  "email",
+  "password",
+  "search",
+  "tel",
+  "url",
+  "color",
+  "file",
+  "hidden",
+  "checkbox",
+  "radio",
+  "range",
+]);
+
+function numericMaxLength(maxLength: number | string | undefined): number | undefined {
+  if (typeof maxLength !== "number" || !Number.isFinite(maxLength) || maxLength <= 0) {
+    return undefined;
+  }
+  return maxLength;
+}
+
+function charCountMeta(maxLength: number | undefined, value: unknown) {
+  if (maxLength == null || typeof value !== "string") return undefined;
+  if (value.length === 0 || value.length / maxLength < 0.8) return undefined;
+  return (
+    <CharCount
+      value={value}
+      max={maxLength}
+      unit="chars"
+      hideWhenEmpty={false}
+    />
+  );
+}
+
+function wordCountMeta(maxWords: number | undefined, value: unknown) {
+  if (maxWords == null || typeof value !== "string") return undefined;
+  const n = countWords(value);
+  if (n === 0 || n / maxWords < 0.8) return undefined;
+  return (
+    <CharCount
+      value={value}
+      max={maxWords}
+      unit="words"
+      hideWhenEmpty={false}
+    />
   );
 }
 
@@ -259,6 +332,9 @@ export function TextInput({
   error?: string;
   reserveMessageSpace?: boolean;
 }) {
+  const type = typeof props.type === "string" ? props.type : "text";
+  const max =
+    COUNT_SKIP_TYPES.has(type) ? undefined : numericMaxLength(props.maxLength);
   return (
     <Field
       label={label}
@@ -266,6 +342,7 @@ export function TextInput({
       error={error}
       required={required}
       reserveMessageSpace={reserveMessageSpace}
+      meta={charCountMeta(max, props.value)}
     >
       <input
         className={`${inputClass} h-10 ${className}`}
@@ -353,21 +430,86 @@ export function TextArea({
   required,
   rows = 4,
   className = "",
+  maxWords: maxWordsProp,
+  maxLength,
+  onChange,
   ...props
 }: TextareaHTMLAttributes<HTMLTextAreaElement> & {
   label: string;
   hint?: string;
   error?: string;
+  /** Word cap. Defaults from maxLength, or 400 if none is set. */
+  maxWords?: number;
 }) {
+  const maxChars = numericMaxLength(maxLength);
+  const maxWords =
+    maxWordsProp ??
+    (maxChars != null ? wordsForCharLimit(maxChars) : DEFAULT_MAX_WORDS);
+  const hardMax = maxChars ?? maxWords * 8;
+
   return (
-    <Field label={label} hint={hint} error={error} required={required}>
+    <Field
+      label={label}
+      hint={hint}
+      error={error}
+      required={required}
+      meta={wordCountMeta(maxWords, props.value)}
+    >
       <textarea
         className={`${inputClass} min-h-[6rem] py-2.5 resize-y ${className}`}
         rows={rows}
         required={required}
+        maxLength={hardMax}
         {...props}
+        onChange={(e) => {
+          const next = constrainWriting(e.target.value, {
+            maxWords,
+            maxChars: hardMax,
+          });
+          if (next !== e.target.value) e.target.value = next;
+          onChange?.(e);
+        }}
       />
     </Field>
+  );
+}
+
+/**
+ * Quiet remaining-count. Hidden until 80% of the cap.
+ * Use `unit="words"` on long writing fields.
+ */
+export function CharCount({
+  value,
+  max,
+  unit = "chars",
+  hideWhenEmpty = true,
+}: {
+  value: string;
+  max: number;
+  unit?: "chars" | "words";
+  hideWhenEmpty?: boolean;
+}) {
+  const n = unit === "words" ? countWords(value) : value.length;
+  if (hideWhenEmpty && n === 0) return null;
+  const ratio = max > 0 ? n / max : 0;
+  if (ratio < 0.8) return null;
+
+  const remaining = Math.max(0, max - n);
+  const tone = ratio >= 1 ? "limit" : ratio >= 0.9 ? "warn" : "quiet";
+  const label =
+    tone === "limit"
+      ? "Limit reached"
+      : unit === "words"
+        ? `${remaining.toLocaleString()} words left`
+        : `${remaining.toLocaleString()} left`;
+
+  return (
+    <span
+      className={`char-count is-${tone}`}
+      aria-live={tone === "quiet" ? undefined : "polite"}
+    >
+      {label}
+    </span>
   );
 }
 

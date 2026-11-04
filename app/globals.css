@@ -2098,6 +2098,42 @@ body {
   min-height: 1rem;
   line-height: 1rem;
 }
+
+/* Character remaining — hidden until 80%, then a single muted line */
+.field-foot {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-top: 0.35rem;
+}
+.field-foot .field-message {
+  margin-top: 0;
+  min-height: 0;
+  flex: 1 1 auto;
+}
+.char-count {
+  display: block;
+  margin: 0.35rem 0 0;
+  text-align: right;
+  font-size: 11px;
+  line-height: 1rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.01em;
+  color: var(--color-ink-subtle);
+  white-space: nowrap;
+}
+.field-foot .char-count {
+  margin: 0;
+  flex: 0 0 auto;
+}
+.char-count.is-warn {
+  color: var(--status-warn);
+}
+.char-count.is-limit {
+  color: var(--status-danger);
+}
 .field-input[aria-invalid="true"] {
   border-color: var(--status-danger);
 }
@@ -4401,6 +4437,7 @@ body {
 
 .wr-next-input {
   flex: 1;
+  width: 100%;
   min-width: 0;
   border: 1px solid transparent;
   border-radius: 6px;

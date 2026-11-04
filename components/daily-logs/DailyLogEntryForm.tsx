@@ -12,6 +12,7 @@ import {
 import { useAuth } from "@/lib/auth-context";
 import { SearchableSelect } from "@/components/SearchableSelect";
 import { Button, TextArea, TextInput } from "@/components/ui";
+import { FIELD_LIMIT } from "@/lib/field-limits";
 import {
   DAILY_LOG_IMAGE_ACCEPT,
   MAX_DAILY_LOG_SCREENSHOTS,
@@ -265,6 +266,7 @@ export function DailyLogEntryForm({
         label="What happened?"
         required
         rows={3}
+        maxLength={FIELD_LIMIT.dailyLog}
         value={form.observation}
         onChange={(e) => setForm({ ...form, observation: e.target.value })}
         placeholder="Start typing your observation…"
@@ -385,6 +387,7 @@ export function DailyLogEntryForm({
             <TextArea
               label={field.fieldLabel}
               rows={2}
+              maxLength={FIELD_LIMIT.dailyLog}
               value={form[field.key]}
               onChange={(e) =>
                 setForm({ ...form, [field.key]: e.target.value })
@@ -410,6 +413,7 @@ export function DailyLogEntryForm({
           </button>
           <TextInput
             label="Short title"
+            maxLength={FIELD_LIMIT.sessionTitle}
             value={form.sessionTitle}
             onChange={(e) => setForm({ ...form, sessionTitle: e.target.value })}
             placeholder="Optional — defaults from observation"

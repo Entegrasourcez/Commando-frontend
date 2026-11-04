@@ -20,6 +20,7 @@ import {
   TextArea,
   TextInput,
 } from "@/components/ui";
+import { FIELD_LIMIT } from "@/lib/field-limits";
 
 function toDateInput(value: string) {
   return new Date(value).toISOString().slice(0, 10);
@@ -335,6 +336,7 @@ export default function WeeklyReviewDetailPage() {
                     label={section.label}
                     required
                     rows={4}
+                    maxLength={FIELD_LIMIT.weeklyReview}
                     value={form[section.key]}
                     onChange={(e) =>
                       setForm({ ...form, [section.key]: e.target.value })

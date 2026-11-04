@@ -6,10 +6,17 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { ChevronDown, ChevronUp, Paperclip } from "lucide-react";
 import {
   api,
+  errorMessage,
   type WeeklyReview,
   type WeeklyReviewHub,
   type WeeklyReviewHubAction,
 } from "@/lib/api";
+import {
+  WR_ACTION_MAX,
+  WR_TEXT_MAX,
+  normalizeMeetingTime,
+} from "@/lib/weekly-review-limits";
+import { constrainWriting, wordsForCharLimit } from "@/lib/field-limits";
 import { useAuth } from "@/lib/auth-context";
 import { formatDate, formatDue, formatTime } from "@/lib/dates";
 import { SwotQuadrantGrid } from "@/components/swot/SwotQuadrant";
@@ -25,6 +32,7 @@ import {
 import { seWorkspaceHref } from "@/lib/se-workspace-nav";
 import {
   Button,
+  CharCount,
   ErrorState,
   LoadingState,
   SegmentedControl,
@@ -96,7 +104,9 @@ function clearDraft(profileId: string, weekStart: string) {
 
 function defaultMeetingTime() {
   const d = new Date();
-  return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+  return normalizeMeetingTime(
+    `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`,
+  );
 }
 
 function todayYmd() {
@@ -405,7 +415,23 @@ export function WeeklyReviewHub({
       return;
     }
     if (actions.length === 0) {
-      setSubmitError("Add at least one next-week action.");
+      setSubmitError("Add at least one next-week action (not only spaces).");
+      return;
+    }
+    if (
+      draft.performanceSummary.length > WR_TEXT_MAX ||
+      draft.whatWentWell.length > WR_TEXT_MAX ||
+      draft.improvement.length > WR_TEXT_MAX
+    ) {
+      setSubmitError(
+        `Keep each summary section to ${WR_TEXT_MAX.toLocaleString()} characters or fewer.`,
+      );
+      return;
+    }
+    if (actions.some((a) => a.length > WR_ACTION_MAX)) {
+      setSubmitError(
+        `Each next-week action must be at most ${WR_ACTION_MAX} characters.`,
+      );
       return;
     }
 
@@ -418,7 +444,7 @@ export function WeeklyReviewHub({
       }
       await api.createWeeklyReview(token, {
         salesExecutiveProfileId: profileId,
-        weekLabel: hub.week.label,
+        weekLabel: hub.week.label.slice(0, 64),
         weekStartDate: hub.week.start,
         meetingDate: todayYmd(),
         roomName: "Weekly review",
@@ -436,7 +462,7 @@ export function WeeklyReviewHub({
       setMobilePane("review");
     } catch (err) {
       setSubmitError(
-        err instanceof Error ? err.message : "Failed to complete review",
+        errorMessage(err, "Unable to complete this weekly review. Please try again."),
       );
     } finally {
       setSubmitting(false);
@@ -470,7 +496,7 @@ export function WeeklyReviewHub({
   }
 
   function commitNewAction() {
-    const text = newActionText.trim();
+    const text = newActionText.trim().slice(0, WR_ACTION_MAX);
     if (!text) return;
     setDraft((d) => ({
       ...d,
@@ -997,19 +1023,31 @@ export function WeeklyReviewHub({
                       {editorLocked ? (
                         <p className="wr-next-text">{action || "—"}</p>
                       ) : (
-                        <input
-                          type="text"
-                          className="wr-next-input"
-                          value={action}
-                          placeholder="What needs to be done?"
-                          onChange={(e) =>
-                            setDraft((d) => {
-                              const next = [...d.nextWeekActions];
-                              next[idx] = e.target.value;
-                              return { ...d, nextWeekActions: next };
-                            })
-                          }
-                        />
+                        <div className="min-w-0 flex-1">
+                          <input
+                            type="text"
+                            className="wr-next-input"
+                            value={action}
+                            maxLength={WR_ACTION_MAX}
+                            placeholder="What needs to be done?"
+                            onChange={(e) =>
+                              setDraft((d) => {
+                                const next = [...d.nextWeekActions];
+                                next[idx] = constrainWriting(e.target.value, {
+                                  maxWords: wordsForCharLimit(WR_ACTION_MAX),
+                                  maxChars: WR_ACTION_MAX,
+                                });
+                                return { ...d, nextWeekActions: next };
+                              })
+                            }
+                          />
+                          <CharCount
+                            value={action}
+                            max={wordsForCharLimit(WR_ACTION_MAX)}
+                            unit="words"
+                            hideWhenEmpty
+                          />
+                        </div>
                       )}
                       {canWrite ? (
                         <button
@@ -1040,8 +1078,16 @@ export function WeeklyReviewHub({
                           id="wr-new-action"
                           ref={addInputRef}
                           value={newActionText}
+                          maxLength={WR_ACTION_MAX}
                           placeholder="What needs to be done?"
-                          onChange={(e) => setNewActionText(e.target.value)}
+                          onChange={(e) =>
+                            setNewActionText(
+                              constrainWriting(e.target.value, {
+                                maxWords: wordsForCharLimit(WR_ACTION_MAX),
+                                maxChars: WR_ACTION_MAX,
+                              }),
+                            )
+                          }
                           onKeyDown={(e) => {
                             if (e.key === "Enter") {
                               e.preventDefault();
@@ -1073,6 +1119,12 @@ export function WeeklyReviewHub({
                           Cancel
                         </Button>
                       </div>
+                      <CharCount
+                        value={newActionText}
+                        max={wordsForCharLimit(WR_ACTION_MAX)}
+                        unit="words"
+                        hideWhenEmpty
+                      />
                     </div>
                   ) : (
                     <button
@@ -1159,11 +1211,26 @@ function EditorField({
           value={value}
           readOnly={readOnly}
           rows={4}
+          maxLength={WR_TEXT_MAX}
           placeholder={placeholder}
-          onChange={(e) => onChange(e.target.value)}
+          onChange={(e) =>
+            onChange(
+              constrainWriting(e.target.value, {
+                maxWords: wordsForCharLimit(WR_TEXT_MAX),
+                maxChars: WR_TEXT_MAX,
+              }),
+            )
+          }
           className="wr-review-textarea"
         />
       </label>
+      {!readOnly ? (
+        <CharCount
+          value={value}
+          max={wordsForCharLimit(WR_TEXT_MAX)}
+          unit="words"
+        />
+      ) : null}
     </div>
   );
 }

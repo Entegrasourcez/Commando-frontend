@@ -335,6 +335,8 @@ export const EVIDENCE_ACCEPT = Object.keys(EVIDENCE_TYPES)
 
 export const MAX_EVIDENCE_BYTES = 10 * 1024 * 1024;
 export const MAX_EVIDENCE_FILES = 10;
+/** Matches backend snapshot `note` max. */
+export const SNAPSHOT_NOTE_MAX = 2000;
 
 /** Content type from the extension (browsers report CSV / Office types inconsistently). */
 export function evidenceContentType(fileName: string): string | null {

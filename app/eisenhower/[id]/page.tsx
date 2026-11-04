@@ -23,6 +23,7 @@ import {
   TextArea,
   TextInput,
 } from "@/components/ui";
+import { FIELD_LIMIT } from "@/lib/field-limits";
 
 const CATEGORIES: EisenhowerCategory[] = [
   "DO_FIRST",
@@ -202,6 +203,7 @@ function EisenhowerTaskDetail() {
           <TextInput
             label="Title"
             required
+            maxLength={FIELD_LIMIT.title}
             value={form.title}
             onChange={(e) => setForm({ ...form, title: e.target.value })}
           />
@@ -224,6 +226,7 @@ function EisenhowerTaskDetail() {
           <TextArea
             label="Notes"
             rows={4}
+            maxLength={FIELD_LIMIT.longText}
             value={form.notes}
             onChange={(e) => setForm({ ...form, notes: e.target.value })}
           />

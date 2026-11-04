@@ -14,6 +14,12 @@ import {
 } from "lucide-react";
 import type { SwotPointDraft } from "@/lib/swot-points";
 import { newSwotPointKey } from "@/lib/swot-points";
+import { CharCount } from "@/components/ui";
+import {
+  constrainWriting,
+  FIELD_LIMIT,
+  wordsForCharLimit,
+} from "@/lib/field-limits";
 
 export type SwotTone = "strength" | "weakness" | "opportunity" | "threat";
 
@@ -126,10 +132,18 @@ export function SwotPointsEditor({
                 required
                 rows={2}
                 className="swot-point-input"
+                maxLength={FIELD_LIMIT.swotPoint}
                 value={point.text}
                 aria-label={`${singular} ${index + 1}`}
                 placeholder={`Describe ${singular.toLowerCase()} ${index + 1}…`}
-                onChange={(e) => update(index, { text: e.target.value })}
+                onChange={(e) =>
+                  update(index, {
+                    text: constrainWriting(e.target.value, {
+                      maxWords: wordsForCharLimit(FIELD_LIMIT.swotPoint),
+                      maxChars: FIELD_LIMIT.swotPoint,
+                    }),
+                  })
+                }
               />
               <div className="swot-point-actions">
                 {showVisibility ? (
@@ -170,6 +184,11 @@ export function SwotPointsEditor({
                   </button>
                 ) : null}
               </div>
+              <CharCount
+                value={point.text}
+                max={wordsForCharLimit(FIELD_LIMIT.swotPoint)}
+                unit="words"
+              />
             </div>
           </li>
         ))}

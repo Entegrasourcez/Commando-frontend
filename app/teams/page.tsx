@@ -21,6 +21,7 @@ import {
   TextInput,
   Skeleton,
 } from "@/components/ui";
+import { FIELD_LIMIT } from "@/lib/field-limits";
 
 type OrgTeam = OrganizationStructure["teams"][number];
 
@@ -364,6 +365,7 @@ export default function TeamsPage() {
           <TextInput
             label="Team name"
             required
+            maxLength={FIELD_LIMIT.teamName}
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder="Alpha Sales Team"
@@ -371,6 +373,7 @@ export default function TeamsPage() {
           <TextArea
             label="Description"
             rows={3}
+            maxLength={FIELD_LIMIT.teamDescription}
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             placeholder="Optional context for this team"

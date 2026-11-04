@@ -16,6 +16,7 @@ import {
   LoadingState,
   TextArea,
 } from "@/components/ui";
+import { FIELD_LIMIT } from "@/lib/field-limits";
 import { SupportTaskScreenshots } from "@/components/support-tasks/SupportTaskScreenshots";
 
 function personName(u: { firstName: string; lastName: string } | null) {
@@ -329,6 +330,7 @@ function MyTaskDetail() {
                 label="Blocked reason"
                 required
                 rows={3}
+                maxLength={FIELD_LIMIT.progressNote}
                 value={blockedReason}
                 onChange={(e) => setBlockedReason(e.target.value)}
               />
@@ -349,6 +351,7 @@ function MyTaskDetail() {
             <TextArea
               label="Completion note (optional)"
               rows={2}
+              maxLength={FIELD_LIMIT.progressNote}
               value={completionNotes}
               onChange={(e) => setCompletionNotes(e.target.value)}
             />
@@ -387,6 +390,7 @@ function MyTaskDetail() {
             <TextArea
               label="Add progress update"
               rows={2}
+              maxLength={FIELD_LIMIT.progressNote}
               value={progressBody}
               onChange={(e) => setProgressBody(e.target.value)}
             />

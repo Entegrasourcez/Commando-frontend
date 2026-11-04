@@ -27,6 +27,7 @@ import {
   toLocalDateInput,
   toLocalTimeInput,
 } from "@/lib/dates";
+import { FIELD_LIMIT } from "@/lib/field-limits";
 
 export default function AssignmentDetailPage() {
   const params = useParams<{ id: string }>();
@@ -235,6 +236,7 @@ export default function AssignmentDetailPage() {
           <TextArea
             label="Completion / exit reason"
             rows={3}
+            maxLength={FIELD_LIMIT.completionReason}
             value={reason}
             onChange={(e) => setReason(e.target.value)}
           />
@@ -253,24 +255,28 @@ export default function AssignmentDetailPage() {
           <TextArea
             label="Initial problem"
             rows={2}
+            maxLength={FIELD_LIMIT.handoff}
             value={initialProblem}
             onChange={(e) => setInitialProblem(e.target.value)}
           />
           <TextArea
             label="Intervention provided"
             rows={2}
+            maxLength={FIELD_LIMIT.handoff}
             value={interventionProvided}
             onChange={(e) => setInterventionProvided(e.target.value)}
           />
           <TextArea
             label="Improvement observed"
             rows={2}
+            maxLength={FIELD_LIMIT.handoff}
             value={improvementObserved}
             onChange={(e) => setImprovementObserved(e.target.value)}
           />
           <TextArea
             label="Remaining gaps"
             rows={2}
+            maxLength={FIELD_LIMIT.handoff}
             value={remainingGaps}
             onChange={(e) => setRemainingGaps(e.target.value)}
           />
@@ -325,6 +331,7 @@ export default function AssignmentDetailPage() {
             label="Transfer reason"
             required
             rows={3}
+            maxLength={FIELD_LIMIT.transferReason}
             value={transferReason}
             onChange={(e) => setTransferReason(e.target.value)}
           />

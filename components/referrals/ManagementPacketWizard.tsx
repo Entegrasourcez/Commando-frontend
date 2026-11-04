@@ -254,7 +254,8 @@ const isSnapshotStep = (s: WizardStep) =>
   s.id === "snapshot" || s.id === "supportSnapshot";
 
 function fieldFilled(form: ProvideForm, key: TextField) {
-  return form[key].trim().length > 0;
+  const value = form[key];
+  return value.trim().length > 0 && value.length <= FIELD_MAX[key];
 }
 
 const FIELD_LABELS: Record<TextField, string> = {
@@ -267,6 +268,22 @@ const FIELD_LABELS: Record<TextField, string> = {
   priority1: "Priority 1",
   priority2: "Priority 2",
   priority3: "Priority 3",
+};
+
+/** Matches backend `provideReferralInformationSchema` / `nonEmptyText` / priority max. */
+export const PACKET_NARRATIVE_MAX = 5000;
+export const PACKET_PRIORITY_MAX = 240;
+
+export const FIELD_MAX: Record<TextField, number> = {
+  whySalesIsDown: PACKET_NARRATIVE_MAX,
+  whatIsTheGap: PACKET_NARRATIVE_MAX,
+  detailedSummaryOfGap: PACKET_NARRATIVE_MAX,
+  supportAlreadyProvided: PACKET_NARRATIVE_MAX,
+  supportRequiredFromCommando: PACKET_NARRATIVE_MAX,
+  recommendationFocus: PACKET_NARRATIVE_MAX,
+  priority1: PACKET_PRIORITY_MAX,
+  priority2: PACKET_PRIORITY_MAX,
+  priority3: PACKET_PRIORITY_MAX,
 };
 
 const textFieldId = (key: TextField) => `packet-${key}`;
@@ -386,8 +403,16 @@ export function ManagementPacketWizard({
       })();
   const missingCount = missingGroups.reduce((n, g) => n + g.items.length, 0);
 
-  const fieldError = (key: TextField) =>
-    showErrors && !fieldFilled(form, key) ? "This field is required." : undefined;
+  const fieldError = (key: TextField) => {
+    if (!showErrors) return undefined;
+    const value = form[key];
+    const max = FIELD_MAX[key];
+    if (!value.trim()) return "This field is required.";
+    if (value.length > max) {
+      return `Shorten to ${max.toLocaleString()} characters (${value.length.toLocaleString()} now).`;
+    }
+    return undefined;
+  };
 
   // Missing SWOTs warn but never block approval.
   const stepComplete = STEPS.slice(0, STEPS.length - 1).map((s) =>
@@ -506,6 +531,7 @@ export function ManagementPacketWizard({
               hint="Business context the Commando needs before intervening."
               rows={4}
               required
+              maxLength={FIELD_MAX.whySalesIsDown}
               id={textFieldId("whySalesIsDown")}
               error={fieldError("whySalesIsDown")}
               value={form.whySalesIsDown}
@@ -516,6 +542,7 @@ export function ManagementPacketWizard({
               hint="Skill, process, or pipeline gap versus expectation."
               rows={4}
               required
+              maxLength={FIELD_MAX.whatIsTheGap}
               id={textFieldId("whatIsTheGap")}
               error={fieldError("whatIsTheGap")}
               value={form.whatIsTheGap}
@@ -525,6 +552,7 @@ export function ManagementPacketWizard({
               label="Detailed summary of the gap"
               rows={5}
               required
+              maxLength={FIELD_MAX.detailedSummaryOfGap}
               id={textFieldId("detailedSummaryOfGap")}
               error={fieldError("detailedSummaryOfGap")}
               value={form.detailedSummaryOfGap}
@@ -540,6 +568,7 @@ export function ManagementPacketWizard({
               hint="What has already been attempted under Team Lead management?"
               rows={4}
               required
+              maxLength={FIELD_MAX.supportAlreadyProvided}
               id={textFieldId("supportAlreadyProvided")}
               error={fieldError("supportAlreadyProvided")}
               value={form.supportAlreadyProvided}
@@ -550,6 +579,7 @@ export function ManagementPacketWizard({
               hint="What does the Commando need to do?"
               rows={4}
               required
+              maxLength={FIELD_MAX.supportRequiredFromCommando}
               id={textFieldId("supportRequiredFromCommando")}
               error={fieldError("supportRequiredFromCommando")}
               value={form.supportRequiredFromCommando}
@@ -562,6 +592,7 @@ export function ManagementPacketWizard({
               hint="What should the intervention focus on?"
               rows={4}
               required
+              maxLength={FIELD_MAX.recommendationFocus}
               id={textFieldId("recommendationFocus")}
               error={fieldError("recommendationFocus")}
               value={form.recommendationFocus}
@@ -587,6 +618,7 @@ export function ManagementPacketWizard({
                   <TextInput
                     label={label}
                     required
+                    maxLength={FIELD_MAX[key]}
                     id={textFieldId(key)}
                     error={fieldError(key)}
                     value={form[key]}

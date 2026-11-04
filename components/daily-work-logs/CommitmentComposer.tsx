@@ -16,7 +16,8 @@ import {
   type PlanItem,
 } from "@/lib/work-activities";
 import { sanitizeAmountInput } from "@/lib/performance-snapshot";
-import { Button, IconButton } from "@/components/ui";
+import { Button, CharCount, IconButton } from "@/components/ui";
+import { constrainWriting, wordsForCharLimit } from "@/lib/field-limits";
 
 export type CommitmentSubmit = {
   items: CommitmentPlanItem[];
@@ -202,7 +203,19 @@ export function CommitmentComposer({
             maxLength={MAX_COMMITMENT_LENGTH}
             value={note}
             placeholder="Anything else you plan to do today"
-            onChange={(e) => setNote(e.target.value)}
+            onChange={(e) =>
+              setNote(
+                constrainWriting(e.target.value, {
+                  maxWords: wordsForCharLimit(MAX_COMMITMENT_LENGTH),
+                  maxChars: MAX_COMMITMENT_LENGTH,
+                }),
+              )
+            }
+          />
+          <CharCount
+            value={note}
+            max={wordsForCharLimit(MAX_COMMITMENT_LENGTH)}
+            unit="words"
           />
         </label>
       ) : (

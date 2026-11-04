@@ -9,6 +9,7 @@ import {
   handleApiSubmit,
 } from "@/components/SeContextualCreatePage";
 import { Button, TextArea } from "@/components/ui";
+import { FIELD_LIMIT } from "@/lib/field-limits";
 
 export default function ContextualFeedbackNewPage() {
   return (
@@ -75,6 +76,7 @@ function FeedbackForm({
         label="Feedback"
         required
         rows={6}
+        maxLength={FIELD_LIMIT.feedback}
         value={body}
         onChange={(e) => setBody(e.target.value)}
       />

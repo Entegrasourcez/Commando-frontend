@@ -846,6 +846,7 @@ export function SeChecklistWorkspace({
                         <TextInput
                           label="New checklist item"
                           value={addLabel}
+                          maxLength={240}
                           onChange={(e) => setAddLabel(e.target.value)}
                           placeholder="Describe what should be monitored…"
                           autoFocus

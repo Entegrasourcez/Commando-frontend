@@ -15,6 +15,7 @@ import {
   PageHeader,
   TextArea,
 } from "@/components/ui";
+import { FIELD_LIMIT } from "@/lib/field-limits";
 
 export default function SupportFeedbackNewPage() {
   const params = useParams<{ userId: string }>();
@@ -76,6 +77,7 @@ export default function SupportFeedbackNewPage() {
           label="Feedback"
           required
           rows={6}
+          maxLength={FIELD_LIMIT.feedback}
           value={body}
           onChange={(e) => setBody(e.target.value)}
         />

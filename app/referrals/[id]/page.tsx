@@ -39,6 +39,7 @@ import {
   LoadingState,
   TextArea,
 } from "@/components/ui";
+import { FIELD_LIMIT } from "@/lib/field-limits";
 
 export default function ReferralDetailPage() {
   const params = useParams<{ id: string }>();
@@ -415,6 +416,7 @@ export default function ReferralDetailPage() {
             onChange={(e) => setRejectReason(e.target.value)}
             required
             rows={4}
+            maxLength={FIELD_LIMIT.narrative}
           />
           <div className="flex flex-wrap gap-2">
             <Button

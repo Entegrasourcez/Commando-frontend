@@ -13,6 +13,7 @@ import {
   TextArea,
   TextInput,
 } from "@/components/ui";
+import { FIELD_LIMIT } from "@/lib/field-limits";
 
 type ScoreRow = {
   metricCode: string;
@@ -118,11 +119,13 @@ export default function NewPerformancePage() {
         <TextArea
           label="Summary"
           rows={3}
+          maxLength={FIELD_LIMIT.performanceSummary}
           value={form.summary}
           onChange={(e) => setForm({ ...form, summary: e.target.value })}
         />
         <TextInput
           label="Verdict"
+          maxLength={FIELD_LIMIT.verdict}
           value={form.verdict}
           onChange={(e) => setForm({ ...form, verdict: e.target.value })}
         />

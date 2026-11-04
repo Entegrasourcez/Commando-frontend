@@ -16,6 +16,7 @@ import {
   TextArea,
   TextInput,
 } from "@/components/ui";
+import { FIELD_LIMIT } from "@/lib/field-limits";
 import { SearchableSelect } from "@/components/SearchableSelect";
 
 function InstructionList({
@@ -159,6 +160,7 @@ export function AssignSupportTaskDrawer({
         <TextInput
           label="Task"
           required
+          maxLength={FIELD_LIMIT.supportTitle}
           value={title}
           onChange={(e) => setTitle(e.target.value)}
           placeholder="Customer follow-up"
@@ -166,6 +168,7 @@ export function AssignSupportTaskDrawer({
         <TextArea
           label="What needs to be done / purpose"
           rows={3}
+          maxLength={FIELD_LIMIT.supportInstruction}
           value={purpose}
           onChange={(e) => setPurpose(e.target.value)}
           placeholder="Follow up with the customer regarding…"
@@ -173,6 +176,7 @@ export function AssignSupportTaskDrawer({
         <TextArea
           label="Additional details"
           rows={2}
+          maxLength={FIELD_LIMIT.supportDetails}
           value={description}
           onChange={(e) => setDescription(e.target.value)}
         />

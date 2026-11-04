@@ -15,6 +15,7 @@ import {
   TextArea,
   TextInput,
 } from "@/components/ui";
+import { FIELD_LIMIT } from "@/lib/field-limits";
 
 type RequestableProfile = {
   id: string;
@@ -203,6 +204,7 @@ function CommandoRequestForm() {
           onChange={(e) => setRequestReason(e.target.value)}
           rows={4}
           required
+          maxLength={FIELD_LIMIT.narrative}
           hint="Keep this to the need for intervention — the Team Lead provides the management packet."
         />
 
@@ -211,6 +213,7 @@ function CommandoRequestForm() {
           value={note}
           onChange={(e) => setNote(e.target.value)}
           rows={2}
+          maxLength={FIELD_LIMIT.note}
         />
 
         <div className="flex flex-wrap gap-2 pt-2">

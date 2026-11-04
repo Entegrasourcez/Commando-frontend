@@ -19,6 +19,7 @@ import {
   TextArea,
   TextInput,
 } from "@/components/ui";
+import { FIELD_LIMIT } from "@/lib/field-limits";
 
 const RESPONSE_VALUES = [
   { value: "YES", label: "Yes" },
@@ -406,6 +407,7 @@ export default function MonitoringDetailPage() {
           <TextArea
             label="Observations"
             rows={5}
+            maxLength={FIELD_LIMIT.observation}
             value={observation}
             disabled={saving}
             onChange={(e) => setObservation(e.target.value)}

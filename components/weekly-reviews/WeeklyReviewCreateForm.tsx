@@ -11,12 +11,28 @@ import {
   parseYmd,
   toYmd,
 } from "@/lib/week";
-import { Button, TextArea, TextInput, inputClass, labelClass } from "@/components/ui";
+import {
+  Button,
+  CharCount,
+  TextArea,
+  TextInput,
+  inputClass,
+  labelClass,
+} from "@/components/ui";
 import {
   MeetingMinutesUploader,
   uploadMeetingMinutes,
   type MeetingMinutesPayload,
 } from "@/components/weekly-reviews/MeetingMinutesUploader";
+import {
+  WR_ACTION_MAX,
+  WR_ROOM_NAME_MAX,
+  WR_TEXT_MAX,
+  WR_WEEK_LABEL_MAX,
+  isValidMeetingTime,
+  normalizeMeetingTime,
+} from "@/lib/weekly-review-limits";
+import { constrainWriting, wordsForCharLimit } from "@/lib/field-limits";
 
 export type FollowUpDraft = {
   actionItemId: string;
@@ -93,6 +109,7 @@ export function WeeklyReviewCreateForm({
   const [followUps, setFollowUps] = useState<FollowUpDraft[]>([]);
   const [loadingFollowUps, setLoadingFollowUps] = useState(true);
   const [uploading, setUploading] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!token || !profileId) {
@@ -148,12 +165,47 @@ export function WeeklyReviewCreateForm({
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!token) return;
+    setFormError(null);
+
     const nextWeekActions = newActions.map((s) => s.trim()).filter(Boolean);
+    const time = normalizeMeetingTime(meetingTime);
+    const room = roomName.trim();
+
+    if (!weekLabel.trim()) {
+      setFormError("Add a week label.");
+      return;
+    }
+    if (!room) {
+      setFormError("Add a room name.");
+      return;
+    }
+    if (!isValidMeetingTime(time)) {
+      setFormError("Meeting time must be HH:mm (24-hour), e.g. 14:30.");
+      return;
+    }
+    if (!performanceSummary.trim() || !whatWentWell.trim() || !improvement.trim()) {
+      setFormError("Fill in performance summary, what went well, and needs improvement.");
+      return;
+    }
+    if (nextWeekActions.length === 0) {
+      setFormError("Add at least one next-week action (not only spaces).");
+      return;
+    }
+    if (nextWeekActions.some((a) => a.length > WR_ACTION_MAX)) {
+      setFormError(`Each next-week action must be at most ${WR_ACTION_MAX} characters.`);
+      return;
+    }
+
     let meetingMinutes: WeeklyReviewCreatePayload["meetingMinutes"] = null;
     if (minutesFile) {
       setUploading(true);
       try {
         meetingMinutes = await uploadMeetingMinutes(token, minutesFile);
+      } catch (err) {
+        setFormError(
+          err instanceof Error ? err.message : "Unable to upload meeting minutes.",
+        );
+        return;
       } finally {
         setUploading(false);
       }
@@ -162,8 +214,8 @@ export function WeeklyReviewCreateForm({
       weekLabel: weekLabel.trim(),
       weekStartDate,
       meetingDate,
-      roomName: roomName.trim(),
-      meetingTime,
+      roomName: room,
+      meetingTime: time,
       meetingMinutes,
       performanceSummary: performanceSummary.trim(),
       whatWentWell: whatWentWell.trim(),
@@ -186,6 +238,7 @@ export function WeeklyReviewCreateForm({
       <TextInput
         label="Week label"
         required
+        maxLength={WR_WEEK_LABEL_MAX}
         value={weekLabel}
         onChange={(e) => setWeekLabel(e.target.value)}
         placeholder="e.g. Week of Sep 8"
@@ -210,6 +263,7 @@ export function WeeklyReviewCreateForm({
         <TextInput
           label="Room name"
           required
+          maxLength={WR_ROOM_NAME_MAX}
           value={roomName}
           onChange={(e) => setRoomName(e.target.value)}
           placeholder="e.g. Conference Room A"
@@ -218,8 +272,10 @@ export function WeeklyReviewCreateForm({
           label="Meeting time"
           type="time"
           required
+          step={60}
           value={meetingTime}
-          onChange={(e) => setMeetingTime(e.target.value)}
+          onChange={(e) => setMeetingTime(normalizeMeetingTime(e.target.value))}
+          hint="24-hour time (HH:mm)"
         />
       </div>
 
@@ -233,6 +289,7 @@ export function WeeklyReviewCreateForm({
         label="Performance summary"
         required
         rows={3}
+        maxLength={WR_TEXT_MAX}
         value={performanceSummary}
         onChange={(e) => setPerformanceSummary(e.target.value)}
       />
@@ -240,6 +297,7 @@ export function WeeklyReviewCreateForm({
         label="What went well"
         required
         rows={3}
+        maxLength={WR_TEXT_MAX}
         value={whatWentWell}
         onChange={(e) => setWhatWentWell(e.target.value)}
       />
@@ -247,6 +305,7 @@ export function WeeklyReviewCreateForm({
         label="Needs improvement"
         required
         rows={3}
+        maxLength={WR_TEXT_MAX}
         value={improvement}
         onChange={(e) => setImprovement(e.target.value)}
       />
@@ -361,12 +420,26 @@ export function WeeklyReviewCreateForm({
                   className={inputClass}
                   value={value}
                   required={index === 0}
+                  maxLength={WR_ACTION_MAX}
                   onChange={(e) =>
                     setNewActions((prev) =>
-                      prev.map((v, i) => (i === index ? e.target.value : v)),
+                      prev.map((v, i) =>
+                        i === index
+                          ? constrainWriting(e.target.value, {
+                              maxWords: wordsForCharLimit(WR_ACTION_MAX),
+                              maxChars: WR_ACTION_MAX,
+                            })
+                          : v,
+                      ),
                     )
                   }
                   placeholder="e.g. Increase daily follow-up calls"
+                />
+                <CharCount
+                  value={value}
+                  max={wordsForCharLimit(WR_ACTION_MAX)}
+                  unit="words"
+                  hideWhenEmpty
                 />
               </div>
               {newActions.length > 1 ? (
@@ -385,6 +458,12 @@ export function WeeklyReviewCreateForm({
           ))}
         </ul>
       </section>
+
+      {formError ? (
+        <p className="text-sm text-[var(--status-danger)]" role="alert">
+          {formError}
+        </p>
+      ) : null}
 
       <Button type="submit" disabled={busy}>
         {uploading

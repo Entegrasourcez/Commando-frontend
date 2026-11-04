@@ -14,6 +14,7 @@ import {
   ErrorState,
   TextArea,
 } from "@/components/ui";
+import { FIELD_LIMIT } from "@/lib/field-limits";
 
 export default function NewSyncEvaluationPage() {
   const { token, hasPermission } = useAuth();
@@ -131,6 +132,7 @@ export default function NewSyncEvaluationPage() {
           label="Issue"
           required
           rows={4}
+          maxLength={FIELD_LIMIT.longText}
           value={issue}
           onChange={(e) => setIssue(e.target.value)}
         />
@@ -139,6 +141,7 @@ export default function NewSyncEvaluationPage() {
           label="Recommended action"
           required
           rows={4}
+          maxLength={FIELD_LIMIT.longText}
           value={recommendedAction}
           onChange={(e) => setRecommendedAction(e.target.value)}
         />

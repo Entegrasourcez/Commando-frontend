@@ -83,6 +83,8 @@ export default function TeamDetailPage() {
   const [endTarget, setEndTarget] = useState<TeamMember | null>(null);
   const [endBusy, setEndBusy] = useState(false);
   const canManage = hasPermission("TEAM_MANAGE");
+  /** Membership adds are Team Lead–only; Super Admin creates teams but does not add from here. */
+  const canAddMember = me?.roleCode === "TEAM_LEAD";
   const canChangeDesignation =
     me?.roleCode === "SUPER_ADMIN" || me?.roleCode === "TEAM_LEAD";
 
@@ -105,7 +107,7 @@ export default function TeamDetailPage() {
         setTeam(teamRes.data.team);
         setMembers(membersRes.data.members);
         setError(null);
-        if (hasPermission("USER_VIEW")) {
+        if (me?.roleCode === "TEAM_LEAD" || hasPermission("USER_VIEW")) {
           const usersRes = await api.getUsers(token, {
             isActive: true,
             pageSize: 100,
@@ -123,7 +125,7 @@ export default function TeamDetailPage() {
     return () => {
       cancelled = true;
     };
-  }, [token, params.id, hasPermission]);
+  }, [token, params.id, hasPermission, me?.roleCode]);
 
   const activeMembers = useMemo(
     () => members.filter((m) => m.isActive),
@@ -253,7 +255,7 @@ export default function TeamDetailPage() {
               <ArrowLeft size={14} aria-hidden />
               All teams
             </ButtonLink>
-            {canManage ? (
+            {canAddMember ? (
               <Button size="sm" onClick={() => setDrawerOpen(true)}>
                 <Plus size={14} aria-hidden />
                 Add member
@@ -376,7 +378,7 @@ export default function TeamDetailPage() {
               : "Add a Team Lead or Sales Executive to start this team."
           }
           action={
-            canManage && !memberQuery ? (
+            canAddMember && !memberQuery ? (
               <Button size="sm" onClick={() => setDrawerOpen(true)}>
                 <Plus size={14} aria-hidden />
                 Add member

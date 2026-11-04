@@ -24,6 +24,7 @@ import {
   TextArea,
   TextInput,
 } from "@/components/ui";
+import { FIELD_LIMIT } from "@/lib/field-limits";
 
 type Draft = {
   name: string;
@@ -399,6 +400,7 @@ export default function ActivityTypesPage() {
             <TextInput
               label="Display name"
               required
+              maxLength={FIELD_LIMIT.activityName}
               value={draft.name}
               onChange={(e) => setDraft({ ...draft, name: e.target.value })}
               error={fieldErrors.name}
@@ -431,6 +433,7 @@ export default function ActivityTypesPage() {
               label="Description"
               hint="Shown when selecting an activity in Daily Logs"
               rows={3}
+              maxLength={FIELD_LIMIT.activityDescription}
               value={draft.description}
               onChange={(e) =>
                 setDraft({ ...draft, description: e.target.value })

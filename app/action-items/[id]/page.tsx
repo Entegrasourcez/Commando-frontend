@@ -20,6 +20,7 @@ import {
   TextArea,
   TextInput,
 } from "@/components/ui";
+import { FIELD_LIMIT } from "@/lib/field-limits";
 import { ActionItemScreenshots } from "@/components/action-items/ActionItemScreenshots";
 
 export default function ActionItemDetailPage() {
@@ -347,12 +348,14 @@ export default function ActionItemDetailPage() {
           <TextInput
             label="Title"
             required
+            maxLength={FIELD_LIMIT.title}
             value={form.title}
             onChange={(e) => setForm({ ...form, title: e.target.value })}
           />
           <TextArea
             label="Description"
             rows={4}
+            maxLength={FIELD_LIMIT.longText}
             value={form.description}
             onChange={(e) =>
               setForm({ ...form, description: e.target.value })
@@ -361,6 +364,7 @@ export default function ActionItemDetailPage() {
           <TextArea
             label="Summary (optional)"
             rows={3}
+            maxLength={FIELD_LIMIT.longText}
             value={form.summary}
             onChange={(e) => setForm({ ...form, summary: e.target.value })}
           />
@@ -390,6 +394,7 @@ export default function ActionItemDetailPage() {
           <TextArea
             label="Summary (optional)"
             rows={3}
+            maxLength={FIELD_LIMIT.longText}
             value={summaryDraft}
             onChange={(e) => setSummaryDraft(e.target.value)}
             placeholder="Brief note on what was done or observed…"
@@ -439,6 +444,7 @@ export default function ActionItemDetailPage() {
           <TextInput
             label="New title"
             required
+            maxLength={FIELD_LIMIT.title}
             value={replaceForm.title}
             onChange={(e) =>
               setReplaceForm({ ...replaceForm, title: e.target.value })
@@ -447,6 +453,7 @@ export default function ActionItemDetailPage() {
           <TextArea
             label="New description"
             rows={3}
+            maxLength={FIELD_LIMIT.longText}
             value={replaceForm.description}
             onChange={(e) =>
               setReplaceForm({

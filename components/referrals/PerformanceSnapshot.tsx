@@ -33,6 +33,7 @@ import {
   EVIDENCE_ACCEPT,
   MAX_EVIDENCE_BYTES,
   MAX_EVIDENCE_FILES,
+  SNAPSHOT_NOTE_MAX,
   PERFORMANCE_LEVELS,
   TRENDS,
   draftAchievement,
@@ -414,7 +415,7 @@ export function SnapshotSubjectCard({
         }
         placeholder="Briefly explain the employee's recent performance, key concerns, achievements, or why this intervention is needed..."
         rows={3}
-        maxLength={2000}
+        maxLength={SNAPSHOT_NOTE_MAX}
         value={draft.note}
         onChange={(e) => patch({ note: e.target.value })}
       />

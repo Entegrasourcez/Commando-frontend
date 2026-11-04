@@ -26,6 +26,7 @@ import {
   TextArea,
   TextInput,
 } from "@/components/ui";
+import { FIELD_LIMIT } from "@/lib/field-limits";
 
 const RESPONSIBILITY_OPTIONS = [
   "GENERAL",
@@ -576,6 +577,7 @@ export function AssignSupportPersonDrawer({
           value={note}
           onChange={(e) => setNote(e.target.value)}
           rows={3}
+          maxLength={FIELD_LIMIT.note}
           placeholder="Context for this assignment…"
         />
       </div>

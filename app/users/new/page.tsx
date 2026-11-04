@@ -16,6 +16,7 @@ import {
   TextArea,
   TextInput,
 } from "@/components/ui";
+import { FIELD_LIMIT } from "@/lib/field-limits";
 
 const ALL_ROLE_OPTIONS = [
   {
@@ -620,6 +621,7 @@ export default function CreateUserPage() {
                 <TextArea
                   label="Description"
                   rows={2}
+                  maxLength={FIELD_LIMIT.teamDescription}
                   value={form.newTeamDescription}
                   onChange={(e) =>
                     setField("newTeamDescription", e.target.value)

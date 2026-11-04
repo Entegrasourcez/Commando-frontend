@@ -13,6 +13,7 @@ import {
   ErrorState,
   TextArea,
 } from "@/components/ui";
+import { FIELD_LIMIT } from "@/lib/field-limits";
 
 export default function NewFeedbackPage() {
   const { token, user, hasPermission } = useAuth();
@@ -87,6 +88,7 @@ export default function NewFeedbackPage() {
           label="Feedback"
           required
           rows={8}
+          maxLength={FIELD_LIMIT.feedback}
           value={form.body}
           onChange={(e) => setForm({ ...form, body: e.target.value })}
         />
