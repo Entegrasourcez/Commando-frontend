@@ -243,8 +243,8 @@ export default function UserDetailPage() {
     setPasswordOpen(true);
   }
 
-  function closePasswordDrawer(force = false) {
-    if (busy && !force) return;
+  function closePasswordDrawer(options?: { force?: boolean }) {
+    if (busy && !options?.force) return;
     setPasswordOpen(false);
     setPasswordForm({ password: "", confirmPassword: "" });
     setPasswordErrors({});
@@ -293,7 +293,7 @@ export default function UserDetailPage() {
         confirmPassword: passwordForm.confirmPassword,
       });
       setBusy(false);
-      closePasswordDrawer(true);
+      closePasswordDrawer({ force: true });
       toast.success("Password updated", {
         description:
           "Share the new password securely. Their other signed-in sessions were signed out.",
@@ -744,7 +744,7 @@ export default function UserDetailPage() {
 
       <Drawer
         open={passwordOpen}
-        onClose={closePasswordDrawer}
+        onClose={() => closePasswordDrawer()}
         title="Set new password"
         description={`Temporary sign-in password for ${fullName}.`}
         footer={
@@ -752,7 +752,7 @@ export default function UserDetailPage() {
             <Button
               type="button"
               variant="secondary"
-              onClick={closePasswordDrawer}
+              onClick={() => closePasswordDrawer()}
               disabled={busy}
             >
               Cancel
