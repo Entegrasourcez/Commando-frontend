@@ -622,6 +622,20 @@ export const api = {
       },
     );
   },
+  setUserPassword(
+    token: string,
+    id: string,
+    body: { password: string; confirmPassword: string },
+  ) {
+    return request<{ data: { user: ManagedUserDetail } }>(
+      `/api/users/${id}/password`,
+      {
+        method: "PATCH",
+        token,
+        body: JSON.stringify(body),
+      },
+    );
+  },
   updateUserRole(token: string, id: string, roleCode: string) {
     return request<{ data: { user: ManagedUserDetail } }>(
       `/api/users/${id}/role`,

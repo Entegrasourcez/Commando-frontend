@@ -14,8 +14,10 @@ import {
   Avatar,
   Button,
   ConfirmDialog,
+  Drawer,
   ErrorState,
   Panel,
+  PasswordInput,
   SelectField,
   Skeleton,
   TextInput,
@@ -28,6 +30,34 @@ const ROLE_OPTIONS = [
   "SALES_EXECUTIVE",
   "SALES_SUPPORT_EXECUTIVE",
 ] as const;
+
+function passwordChecks(password: string) {
+  return {
+    length: password.length >= 8,
+    letter: /[A-Za-z]/.test(password),
+    number: /\d/.test(password),
+  };
+}
+
+function generateTemporaryPassword() {
+  const letters = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
+  const numbers = "23456789";
+  const all = `${letters}${numbers}`;
+  const pick = (source: string) =>
+    source[Math.floor(Math.random() * source.length)]!;
+  const chars = [
+    pick(letters),
+    pick(letters),
+    pick(numbers),
+    pick(numbers),
+    ...Array.from({ length: 6 }, () => pick(all)),
+  ];
+  for (let i = chars.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [chars[i], chars[j]] = [chars[j]!, chars[i]!];
+  }
+  return chars.join("");
+}
 
 function InfoRow({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -104,10 +134,29 @@ export default function UserDetailPage() {
   const [statusConfirm, setStatusConfirm] = useState(false);
   const [roleConfirm, setRoleConfirm] = useState(false);
   const [roleBlockReason, setRoleBlockReason] = useState<string | null>(null);
+  const [passwordOpen, setPasswordOpen] = useState(false);
+  const [passwordForm, setPasswordForm] = useState({
+    password: "",
+    confirmPassword: "",
+  });
+  const [passwordErrors, setPasswordErrors] = useState<Record<string, string>>(
+    {},
+  );
+  const [passwordCopied, setPasswordCopied] = useState(false);
 
   const canUpdate = hasPermission("USER_UPDATE");
   const canStatus = hasPermission("USER_STATUS_UPDATE");
   const canRole = hasPermission("USER_ROLE_UPDATE");
+  const passwordCheck = useMemo(
+    () => passwordChecks(passwordForm.password),
+    [passwordForm.password],
+  );
+  const passwordReady =
+    passwordCheck.length &&
+    passwordCheck.letter &&
+    passwordCheck.number &&
+    passwordForm.password === passwordForm.confirmPassword &&
+    passwordForm.password.length > 0;
 
   const load = useCallback(async () => {
     if (!token || !id) return;
@@ -187,6 +236,74 @@ export default function UserDetailPage() {
     }
   }
 
+  function openPasswordDrawer() {
+    setPasswordForm({ password: "", confirmPassword: "" });
+    setPasswordErrors({});
+    setPasswordCopied(false);
+    setPasswordOpen(true);
+  }
+
+  function closePasswordDrawer(force = false) {
+    if (busy && !force) return;
+    setPasswordOpen(false);
+    setPasswordForm({ password: "", confirmPassword: "" });
+    setPasswordErrors({});
+    setPasswordCopied(false);
+  }
+
+  function applyGeneratedPassword() {
+    const next = generateTemporaryPassword();
+    setPasswordForm({ password: next, confirmPassword: next });
+    setPasswordErrors({});
+    setPasswordCopied(false);
+  }
+
+  async function copyPassword() {
+    if (!passwordForm.password) return;
+    try {
+      await navigator.clipboard.writeText(passwordForm.password);
+      setPasswordCopied(true);
+      toast.success("Password copied");
+    } catch {
+      toast.error("Could not copy password");
+    }
+  }
+
+  async function onSavePassword(e: FormEvent) {
+    e.preventDefault();
+    if (!token || !user) return;
+
+    const nextErrors: Record<string, string> = {};
+    if (!passwordCheck.length || !passwordCheck.letter || !passwordCheck.number) {
+      nextErrors.password =
+        "Use at least 8 characters with a letter and a number";
+    }
+    if (!passwordForm.confirmPassword) {
+      nextErrors.confirmPassword = "Confirm the new password";
+    } else if (passwordForm.password !== passwordForm.confirmPassword) {
+      nextErrors.confirmPassword = "Passwords do not match";
+    }
+    setPasswordErrors(nextErrors);
+    if (Object.keys(nextErrors).length > 0) return;
+
+    setBusy(true);
+    try {
+      await api.setUserPassword(token, user.id, {
+        password: passwordForm.password,
+        confirmPassword: passwordForm.confirmPassword,
+      });
+      setBusy(false);
+      closePasswordDrawer(true);
+      toast.success("Password updated", {
+        description:
+          "Share the new password securely. Their other signed-in sessions were signed out.",
+      });
+    } catch (err) {
+      toast.error(errorMessage(err, "Unable to update password"));
+      setBusy(false);
+    }
+  }
+
   const fullName = user ? `${user.firstName} ${user.lastName}` : "";
   const roleUnchanged = Boolean(user && roleCode === user.role.code);
   const roleBlockMessage =
@@ -262,6 +379,15 @@ export default function UserDetailPage() {
                 onClick={() => router.push(`/profiles/${user.profile!.id}`)}
               >
                 View profile
+              </Button>
+            ) : null}
+            {canUpdate ? (
+              <Button
+                variant="secondary"
+                onClick={openPasswordDrawer}
+                disabled={!user.isActive}
+              >
+                Reset password
               </Button>
             ) : null}
             {canUpdate && !editing ? (
@@ -455,6 +581,59 @@ export default function UserDetailPage() {
           </div>
         </Panel>
 
+        {canUpdate ? (
+          <Panel title="Sign-in password">
+            <div className="space-y-4 p-4">
+              <div className="flex gap-3 rounded-[var(--radius-sm)] border border-[var(--color-line)] bg-[var(--color-surface-2)] px-4 py-4">
+                <span
+                  className="mt-0.5 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--color-surface)] text-[var(--color-ink-muted)] ring-1 ring-[var(--color-line)]"
+                  aria-hidden
+                >
+                  <svg
+                    viewBox="0 0 20 20"
+                    fill="none"
+                    className="h-4 w-4"
+                    stroke="currentColor"
+                    strokeWidth="1.5"
+                  >
+                    <rect x="4.5" y="8.5" width="11" height="8" rx="1.5" />
+                    <path d="M7 8.5V6.5a3 3 0 0 1 6 0v2" />
+                  </svg>
+                </span>
+                <div className="min-w-0">
+                  <p className="text-sm font-medium text-[var(--color-ink)]">
+                    Reset access for {user.firstName}
+                  </p>
+                  <p className="mt-1 text-sm text-[var(--color-ink-muted)]">
+                    Set a temporary password when someone is locked out or
+                    starting fresh. They can sign in immediately with the new
+                    password. Existing sessions are signed out for safety.
+                  </p>
+                </div>
+              </div>
+
+              {!user.isActive ? (
+                <Callout tone="warning" title="Account deactivated">
+                  Activate this account first, then set a new password.
+                </Callout>
+              ) : (
+                <Callout tone="info" title="Share securely">
+                  Copy the temporary password and send it through a private
+                  channel. Do not put it in email subject lines or chat that
+                  others can see.
+                </Callout>
+              )}
+
+              <Button
+                onClick={openPasswordDrawer}
+                disabled={!user.isActive || busy}
+              >
+                Set new password
+              </Button>
+            </div>
+          </Panel>
+        ) : null}
+
         {canRole && !isSelf ? (
           <Panel title="Change Role">
             <div className="space-y-4 p-4">
@@ -562,6 +741,143 @@ export default function UserDetailPage() {
         onConfirm={() => void onChangeRole()}
         onCancel={() => setRoleConfirm(false)}
       />
+
+      <Drawer
+        open={passwordOpen}
+        onClose={closePasswordDrawer}
+        title="Set new password"
+        description={`Temporary sign-in password for ${fullName}.`}
+        footer={
+          <div className="flex flex-wrap justify-end gap-2">
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={closePasswordDrawer}
+              disabled={busy}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="submit"
+              form="reset-password-form"
+              disabled={busy || !passwordReady}
+            >
+              {busy ? "Saving…" : "Save password"}
+            </Button>
+          </div>
+        }
+      >
+        <form
+          id="reset-password-form"
+          onSubmit={(e) => void onSavePassword(e)}
+          className="space-y-4"
+        >
+          <div className="rounded-[var(--radius-sm)] border border-[var(--color-line)] bg-[var(--color-surface-2)] px-3 py-3 text-sm text-[var(--color-ink-muted)]">
+            <p>
+              <span className="font-medium text-[var(--color-ink)]">
+                {user.email}
+              </span>{" "}
+              will use this password on the next sign-in.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap gap-2">
+            <Button
+              type="button"
+              variant="soft"
+              size="sm"
+              onClick={applyGeneratedPassword}
+              disabled={busy}
+            >
+              Generate temporary password
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => void copyPassword()}
+              disabled={busy || !passwordForm.password}
+            >
+              {passwordCopied ? "Copied" : "Copy"}
+            </Button>
+          </div>
+
+          <PasswordInput
+            label="New password"
+            required
+            autoComplete="new-password"
+            value={passwordForm.password}
+            onChange={(e) => {
+              setPasswordCopied(false);
+              setPasswordForm((prev) => ({
+                ...prev,
+                password: e.target.value,
+              }));
+              setPasswordErrors((prev) => {
+                const next = { ...prev };
+                delete next.password;
+                return next;
+              });
+            }}
+            error={passwordErrors.password}
+            hint="At least 8 characters, including a letter and a number."
+          />
+
+          <ul className="space-y-1.5 text-sm" aria-label="Password requirements">
+            {(
+              [
+                ["length", "At least 8 characters"],
+                ["letter", "Includes a letter"],
+                ["number", "Includes a number"],
+              ] as const
+            ).map(([key, label]) => {
+              const ok = passwordCheck[key];
+              const started = passwordForm.password.length > 0;
+              return (
+                <li
+                  key={key}
+                  className={`flex items-center gap-2 ${
+                    !started
+                      ? "text-[var(--color-ink-subtle)]"
+                      : ok
+                        ? "text-[var(--status-success)]"
+                        : "text-[var(--color-ink-muted)]"
+                  }`}
+                >
+                  <span aria-hidden>{ok && started ? "✓" : "○"}</span>
+                  {label}
+                </li>
+              );
+            })}
+          </ul>
+
+          <PasswordInput
+            label="Confirm password"
+            required
+            autoComplete="new-password"
+            value={passwordForm.confirmPassword}
+            onChange={(e) => {
+              setPasswordForm((prev) => ({
+                ...prev,
+                confirmPassword: e.target.value,
+              }));
+              setPasswordErrors((prev) => {
+                const next = { ...prev };
+                delete next.confirmPassword;
+                return next;
+              });
+            }}
+            error={passwordErrors.confirmPassword}
+          />
+
+          {passwordForm.confirmPassword &&
+          passwordForm.password !== passwordForm.confirmPassword ? (
+            <p className="text-sm text-[var(--status-danger)]" role="alert">
+              Passwords do not match yet.
+            </p>
+          ) : null}
+        </form>
+      </Drawer>
     </div>
   );
 }
