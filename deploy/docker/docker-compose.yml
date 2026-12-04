@@ -1,0 +1,24 @@
+# Production frontend (DigitalOcean prod-1, https://commando.salesradar.live via Cloudflare Tunnel).
+# Proxies /api to the backend (commando-backend) as http://backend:4000 on the shared
+# `commando` Docker network. Run through deploy.sh, not by hand.
+name: commando-frontend
+
+services:
+  frontend:
+    build:
+      context: ../..
+      args:
+        # next.config.ts bakes the /api rewrite target into the build.
+        NEXT_PUBLIC_API_URL: http://backend:4000
+    image: commando-frontend:${TAG:-dev}
+    restart: unless-stopped
+    environment:
+      HOSTNAME: 0.0.0.0   # Next standalone binds to $HOSTNAME, which Docker sets to the container id
+    networks: [commando]
+    # Localhost only: cloudflared on the host forwards commando.salesradar.live to this.
+    ports:
+      - "127.0.0.1:${FRONTEND_PORT:-3002}:3000"
+
+networks:
+  commando:
+    external: true

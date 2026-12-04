@@ -1,0 +1,24 @@
+name: commando-frontend-staging
+
+# Commando frontend staging on DigitalOcean staging-1
+#   https://commando-staging.salesradar.live  (Cloudflare Tunnel -> 127.0.0.1:3002)
+# Proxies /api to the backend staging stack (http://backend:4000 on `commando-staging`).
+
+services:
+  frontend:
+    build:
+      context: ../..
+      args:
+        NEXT_PUBLIC_API_URL: http://backend:4000
+    image: commando-frontend-staging
+    environment:
+      HOSTNAME: 0.0.0.0
+    networks: [commando-staging]
+    ports:
+      - "127.0.0.1:${FRONTEND_PORT:-3002}:3000" # localhost only: cloudflared forwards to it
+    mem_limit: 512m
+    restart: unless-stopped
+
+networks:
+  commando-staging:
+    external: true
